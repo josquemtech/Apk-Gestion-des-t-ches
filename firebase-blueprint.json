@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Rich task document supporting statuses, Markdown notes, subtasks, attachments, tags, scheduling, recurrence, Git links, and assignees.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["TODO", "IN_PROGRESS", "ON_HOLD", "DONE", "CANCELLED"]
+        },
+        "completed": { "type": "boolean" },
+        "priority": {
+          "type": "string",
+          "enum": ["HIGH", "MEDIUM", "LOW"]
+        },
+        "projectId": { "type": "string" },
+        "tags": { "type": "array" },
+        "subtasks": { "type": "array" },
+        "attachments": { "type": "array" },
+        "assignees": { "type": "array" },
+        "dueDateEpochMs": { "type": "integer" },
+        "startTimeMinutes": { "type": "integer" },
+        "endTimeMinutes": { "type": "integer" },
+        "reminderMinutesBefore": { "type": "integer" },
+        "recurrence": {
+          "type": "string",
+          "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY"]
+        },
+        "gitUrl": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "description", "status", "completed",
+        "priority", "projectId", "tags", "subtasks", "attachments",
+        "assignees", "recurrence", "estimatedMinutes", "createdAt", "updatedAt"
+      ]
+    },
+    "TaskComment": {
+      "title": "TaskComment",
+      "description": "Comment on a task.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "text", "createdAt"]
+    },
+    "TaskActivity": {
+      "title": "TaskActivity",
+      "description": "Audit log entry for task mutations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actorName", "action", "createdAt"]
+    },
+    "ProjectFolder": {
+      "title": "ProjectFolder",
+      "description": "User-defined project/folder with collaborator roles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "description": { "type": "string" },
+        "collaborators": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "colorHex", "description", "collaborators", "createdAt", "updatedAt"]
+    },
+    "TaskTemplate": {
+      "title": "TaskTemplate",
+      "description": "Reusable task template for recurring workflows.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "tags": { "type": "array" },
+        "subtasks": { "type": "array" },
+        "recurrence": { "type": "string", "enum": ["NONE", "DAILY", "WEEKLY", "MONTHLY"] },
+        "estimatedMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "title", "description", "priority", "tags", "subtasks", "recurrence", "estimatedMinutes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User-owned task documents."
+    },
+    "/users/{userId}/tasks/{taskId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/TaskComment" },
+      "description": "Task discussion comments."
+    },
+    "/users/{userId}/tasks/{taskId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/TaskActivity" },
+      "description": "Task modification activity history."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectFolder" },
+      "description": "User projects and collaborator access roles."
+    },
+    "/users/{userId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/TaskTemplate" },
+      "description": "Reusable task templates."
+    }
+  }
+}

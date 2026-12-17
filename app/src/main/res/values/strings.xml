@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Gestionnaire de Tâches</string>
+    <string name="welcome_title">Bienvenue.</string>
+    <string name="auth_subtitle">Organisez vos priorités, suivez vos projets et avancez sereinement au quotidien.</string>
+    <string name="action_create_account">Créer un compte</string>
+    <string name="action_continue_guest">Continuer sans compte</string>
+    <string name="account_required_title">Compte requis</string>
+    <string name="account_required_message">Vous devez créer un compte avant de valider la création d\'une tâche.</string>
+    <string name="auth_button_google">Créer un compte</string>
+    <string name="tab_today">Aujourd\'hui</string>
+    <string name="tab_projects">Projets</string>
+    <string name="tab_analytics">Analytique</string>
+    <string name="action_new_task">Nouvelle tâche</string>
+    <string name="action_sign_out">Se déconnecter</string>
+    <string name="cd_app_illustration">Illustration d\'organisation de tâches</string>
+    <string name="cd_empty_tasks">Aucune tâche à afficher</string>
+    <string name="cd_user_avatar">Avatar de l\'utilisateur</string>
+    <string name="cd_add_task">Créer une nouvelle tâche</string>
+    <string name="cd_toggle_complete">Basculer l\'état terminé de la tâche</string>
+    <string name="cd_delete_task">Supprimer la tâche</string>
+    <string name="cd_edit_task">Modifier la tâche</string>
+    <string name="cd_clear_search">Effacer la recherche</string>
+</resources>

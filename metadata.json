@@ -1,0 +1,6 @@
+{
+  "name": "Gestionnaire de Tâches",
+  "description": "Application Android moderne de gestion de tâches avec synchronisation cloud, priorités, catégories et suivi de progression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

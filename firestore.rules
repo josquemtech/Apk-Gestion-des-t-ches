@@ -1,0 +1,237 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 140 &&
+             data.description is string &&
+             data.description.size() <= 4000 &&
+             data.status in ['TODO', 'IN_PROGRESS', 'ON_HOLD', 'DONE', 'CANCELLED'] &&
+             data.completed is bool &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.projectId is string &&
+             data.projectId.size() >= 1 &&
+             data.projectId.size() <= 128 &&
+             data.tags is list &&
+             data.tags.size() <= 10 &&
+             (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 30)) &&
+             data.subtasks is list &&
+             data.subtasks.size() <= 25 &&
+             (data.subtasks.size() == 0 || data.subtasks[0] is map) &&
+             data.attachments is list &&
+             data.attachments.size() <= 10 &&
+             (data.attachments.size() == 0 || data.attachments[0] is map) &&
+             data.assignees is list &&
+             data.assignees.size() <= 10 &&
+             (data.assignees.size() == 0 || data.assignees[0] is string) &&
+             (!('dueDateEpochMs' in data) || (data.dueDateEpochMs is int && data.dueDateEpochMs >= 0)) &&
+             (!('startTimeMinutes' in data) || (data.startTimeMinutes is int && data.startTimeMinutes >= 0 && data.startTimeMinutes <= 1439)) &&
+             (!('endTimeMinutes' in data) || (data.endTimeMinutes is int && data.endTimeMinutes >= 0 && data.endTimeMinutes <= 1439)) &&
+             (!('reminderMinutesBefore' in data) || (data.reminderMinutesBefore is int && data.reminderMinutesBefore >= 0 && data.reminderMinutesBefore <= 10080)) &&
+             data.recurrence in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY'] &&
+             (!('gitUrl' in data) || (data.gitUrl is string && data.gitUrl.size() <= 500)) &&
+             data.estimatedMinutes is int &&
+             data.estimatedMinutes >= 5 &&
+             data.estimatedMinutes <= 480;
+    }
+
+    function isValidComment(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 100 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 1000;
+    }
+
+    function isValidActivity(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.actorName is string &&
+             data.actorName.size() >= 1 &&
+             data.actorName.size() <= 100 &&
+             data.action is string &&
+             data.action.size() >= 1 &&
+             data.action.size() <= 240;
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 60 &&
+             data.colorHex is string &&
+             data.colorHex.size() >= 4 &&
+             data.colorHex.size() <= 9 &&
+             data.description is string &&
+             data.description.size() <= 300 &&
+             data.collaborators is list &&
+             data.collaborators.size() <= 20 &&
+             (data.collaborators.size() == 0 || data.collaborators[0] is map);
+    }
+
+    function isValidTemplate(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 140 &&
+             data.description is string &&
+             data.description.size() <= 2000 &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.tags is list &&
+             data.tags.size() <= 10 &&
+             data.subtasks is list &&
+             data.subtasks.size() <= 25 &&
+             data.recurrence in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY'] &&
+             data.estimatedMinutes is int &&
+             data.estimatedMinutes >= 5 &&
+             data.estimatedMinutes <= 480;
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(taskId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'description', 'status', 'completed',
+                         'priority', 'projectId', 'tags', 'subtasks', 'attachments',
+                         'assignees', 'recurrence', 'estimatedMinutes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'description', 'status', 'completed',
+                         'priority', 'projectId', 'tags', 'subtasks', 'attachments',
+                         'assignees', 'dueDateEpochMs', 'startTimeMinutes',
+                         'endTimeMinutes', 'reminderMinutesBefore', 'recurrence',
+                         'gitUrl', 'estimatedMinutes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidTask(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(taskId) &&
+                       isValidTask(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completed', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['subtasks', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'status', 'completed',
+                           'priority', 'projectId', 'tags', 'subtasks', 'attachments',
+                           'assignees', 'dueDateEpochMs', 'startTimeMinutes',
+                           'endTimeMinutes', 'reminderMinutesBefore', 'recurrence',
+                           'gitUrl', 'estimatedMinutes', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(taskId);
+
+      match /comments/{commentId} {
+        allow get: if isOwner(userId) && isValidId(taskId) && isValidId(commentId);
+        allow list: if isOwner(userId) && isValidId(taskId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidId(commentId) &&
+                         incoming().keys().hasAll(['userId', 'authorName', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'authorName', 'text', 'createdAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidComment(incoming(), userId);
+        allow delete: if isOwner(userId) && isValidId(taskId) && isValidId(commentId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isOwner(userId) && isValidId(taskId) && isValidId(activityId);
+        allow list: if isOwner(userId) && isValidId(taskId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidId(activityId) &&
+                         incoming().keys().hasAll(['userId', 'actorName', 'action', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'actorName', 'action', 'createdAt']) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidActivity(incoming(), userId);
+        allow delete: if isOwner(userId) && isValidId(taskId) && isValidId(activityId);
+      }
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'colorHex', 'description', 'collaborators', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'colorHex', 'description', 'collaborators', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidProject(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorHex', 'description', 'collaborators', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/templates/{templateId} {
+      allow get: if isOwner(userId) && isValidId(templateId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(templateId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'title', 'description', 'priority', 'tags', 'subtasks', 'recurrence', 'estimatedMinutes', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'title', 'description', 'priority', 'tags', 'subtasks', 'recurrence', 'estimatedMinutes', 'createdAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidTemplate(incoming(), userId);
+      allow delete: if isOwner(userId) && isValidId(templateId);
+    }
+  }
+}
