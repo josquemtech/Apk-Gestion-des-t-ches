@@ -62,6 +62,7 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Menu
@@ -100,7 +101,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -160,6 +163,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskManagerScreen(
     currentUserId: String?,
@@ -224,6 +228,8 @@ fun TaskManagerScreen(
     var showNotificationsSheet by remember { mutableStateOf(false) }
     var showToolsSheet by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showAppInfoDialog by remember { mutableStateOf(false) }
+    var showWidgetsDashboardDialog by remember { mutableStateOf(false) }
     var toolsInitialTab by remember { mutableIntStateOf(0) }
     var sidebarExpandedOnWide by remember { mutableStateOf(true) }
     var isCreatingAccountInDialog by remember { mutableStateOf(false) }
@@ -425,6 +431,10 @@ fun TaskManagerScreen(
                 onOpenLanguagePicker = {
                     closeDrawer()
                     showLanguageDialog = true
+                },
+                onOpenAppInfo = {
+                    closeDrawer()
+                    showAppInfoDialog = true
                 },
                 onCycleTheme = viewModel::cycleThemeMode,
                 onCreateAccount = {
@@ -734,6 +744,66 @@ fun TaskManagerScreen(
         )
     }
 
+    if (showAppInfoDialog) {
+        AlertDialog(
+            onDismissRequest = { showAppInfoDialog = false },
+            icon = { Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Informations de l'application") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Gestionnaire de Tâches v2.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Application professionnelle de gestion de tâches, d'agenda et de productivité avec support cloud Firestore, mode hors-ligne, mémos vocaux et export PDF.", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = {
+                            showAppInfoDialog = false
+                            showWidgetsDashboardDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Widgets, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Ouvrir le Tableau Widgets & Agenda")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAppInfoDialog = false }) {
+                    Text("Fermer")
+                }
+            }
+        )
+    }
+
+    if (showWidgetsDashboardDialog) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { showWidgetsDashboardDialog = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .padding(16.dp)
+            ) {
+                WidgetsDashboardView(
+                    tasks = allTasks,
+                    metrics = metrics,
+                    pomodoro = pomodoro,
+                    onTogglePomodoro = { viewModel.togglePomodoroRunning() },
+                    onOpenNewTask = {
+                        showWidgetsDashboardDialog = false
+                        viewModel.openNewTaskEditor()
+                    },
+                    onSelectTask = { task ->
+                        showWidgetsDashboardDialog = false
+                        viewModel.selectTask(task.id)
+                    }
+                )
+            }
+        }
+    }
+
     accountGateDraft?.let { pendingDraft ->
         AlertDialog(
             onDismissRequest = {
@@ -842,6 +912,7 @@ private fun NotionWorkspaceSidebar(
     onOpenToolsTab: (Int) -> Unit,
     onExportPdf: () -> Unit,
     onOpenLanguagePicker: () -> Unit,
+    onOpenAppInfo: () -> Unit,
     onCycleTheme: () -> Unit,
     onCreateAccount: () -> Unit,
     onSignOut: () -> Unit
@@ -976,6 +1047,21 @@ private fun NotionWorkspaceSidebar(
                 modifier = Modifier.height(48.dp)
             )
         }
+
+        NavigationDrawerItem(
+            label = { Text("Infos de l'application", style = MaterialTheme.typography.labelLarge) },
+            selected = false,
+            onClick = onOpenAppInfo,
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            colors = itemColors,
+            modifier = Modifier.height(48.dp)
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1865,19 +1951,6 @@ private fun WorkspaceMainFeed(
                             }
                         }
 
-                        WorkspaceView.WIDGETS -> {
-                            item(key = "widgets_dashboard") {
-                                WidgetsDashboardView(
-                                    tasks = filteredTasks,
-                                    metrics = metrics,
-                                    pomodoro = pomodoro,
-                                    onTogglePomodoro = onTogglePomodoro,
-                                    onOpenNewTask = onOpenNewTask,
-                                    onSelectTask = onSelectTask
-                                )
-                            }
-                        }
-
                         WorkspaceView.ANALYTICS -> Unit
                     }
                 }
@@ -2022,6 +2095,5 @@ private fun workspaceViewIcon(view: WorkspaceView) = when (view) {
     WorkspaceView.LIST -> Icons.AutoMirrored.Rounded.FormatListBulleted
     WorkspaceView.KANBAN -> Icons.Rounded.ViewKanban
     WorkspaceView.CALENDAR -> Icons.Rounded.CalendarMonth
-    WorkspaceView.WIDGETS -> Icons.Rounded.Widgets
     WorkspaceView.ANALYTICS -> Icons.Rounded.Analytics
 }

@@ -19,14 +19,12 @@ enum class WorkspaceView(val labelFr: String) {
     LIST("Liste"),
     KANBAN("Tableau"),
     CALENDAR("Calendrier"),
-    WIDGETS("Widgets & Agenda"),
     ANALYTICS("Analytique");
 
     fun localizedLabel(strings: AppStrings): String = when (this) {
         LIST -> strings.viewList
         KANBAN -> strings.viewBoard
         CALENDAR -> strings.viewCalendar
-        WIDGETS -> "Widgets & Agenda"
         ANALYTICS -> strings.viewAnalytics
     }
 }
