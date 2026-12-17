@@ -30,7 +30,8 @@ data class UserSettings(
     val alarmSoundEnabled: Boolean = true,
     val alarmVibrateEnabled: Boolean = true,
     val language: AppLanguage = AppLanguage.FRENCH,
-    val hasChosenLanguage: Boolean = false
+    val hasChosenLanguage: Boolean = false,
+    val hasCompletedOnboarding: Boolean = false
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -43,6 +44,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ALARM_SOUND_ENABLED = booleanPreferencesKey("alarm_sound_enabled")
         val ALARM_VIBRATE_ENABLED = booleanPreferencesKey("alarm_vibrate_enabled")
         val LANGUAGE_CODE = stringPreferencesKey("language_code")
+        val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -59,7 +61,8 @@ class UserPreferencesRepository(private val context: Context) {
             alarmSoundEnabled = alarmSound,
             alarmVibrateEnabled = alarmVibrate,
             language = AppLanguage.fromCode(rawLang),
-            hasChosenLanguage = rawLang != null
+            hasChosenLanguage = rawLang != null,
+            hasCompletedOnboarding = prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false
         )
     }
 
@@ -88,6 +91,12 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setLanguage(language: AppLanguage) {
         context.dataStore.edit { prefs ->
             prefs[Keys.LANGUAGE_CODE] = language.code
+        }
+    }
+
+    suspend fun setCompletedOnboarding(completed: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.HAS_COMPLETED_ONBOARDING] = completed
         }
     }
 

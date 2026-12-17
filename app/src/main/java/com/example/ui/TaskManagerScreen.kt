@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.ViewKanban
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -531,6 +532,8 @@ fun TaskManagerScreen(
                                 allTags = allTags,
                                 controls = controls,
                                 metrics = metrics,
+                                pomodoro = pomodoro,
+                                onTogglePomodoro = { viewModel.togglePomodoroRunning() },
                                 isWideLayout = isWideLayout,
                                 searchFocusRequester = searchFocusRequester,
                                 onSelectView = viewModel::selectView,
@@ -1520,6 +1523,8 @@ private fun WorkspaceMainFeed(
     allTags: List<String>,
     controls: TaskScreenControls,
     metrics: TaskDashboardMetrics,
+    pomodoro: PomodoroState,
+    onTogglePomodoro: () -> Unit,
     isWideLayout: Boolean,
     searchFocusRequester: FocusRequester,
     onSelectView: (WorkspaceView) -> Unit,
@@ -1860,6 +1865,19 @@ private fun WorkspaceMainFeed(
                             }
                         }
 
+                        WorkspaceView.WIDGETS -> {
+                            item(key = "widgets_dashboard") {
+                                WidgetsDashboardView(
+                                    tasks = filteredTasks,
+                                    metrics = metrics,
+                                    pomodoro = pomodoro,
+                                    onTogglePomodoro = onTogglePomodoro,
+                                    onOpenNewTask = onOpenNewTask,
+                                    onSelectTask = onSelectTask
+                                )
+                            }
+                        }
+
                         WorkspaceView.ANALYTICS -> Unit
                     }
                 }
@@ -2004,5 +2022,6 @@ private fun workspaceViewIcon(view: WorkspaceView) = when (view) {
     WorkspaceView.LIST -> Icons.AutoMirrored.Rounded.FormatListBulleted
     WorkspaceView.KANBAN -> Icons.Rounded.ViewKanban
     WorkspaceView.CALENDAR -> Icons.Rounded.CalendarMonth
+    WorkspaceView.WIDGETS -> Icons.Rounded.Widgets
     WorkspaceView.ANALYTICS -> Icons.Rounded.Analytics
 }

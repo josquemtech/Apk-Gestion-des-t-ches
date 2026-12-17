@@ -20,4 +20,12 @@
     <string name="cd_delete_task">Supprimer la tâche</string>
     <string name="cd_edit_task">Modifier la tâche</string>
     <string name="cd_clear_search">Effacer la recherche</string>
+    <string name="pomodoro_shortcut_short">Pomodoro</string>
+    <string name="pomodoro_shortcut_long">Mode Focus Pomodoro</string>
+    <string name="onboarding_slide1_title">Gestion Centrale &amp; Agile</string>
+    <string name="onboarding_slide1_desc">Créez et organisez vos tâches en quelques secondes avec listes, tableaux Kanban et calendrier interactif.</string>
+    <string name="onboarding_slide2_title">Collaboration &amp; Productivité</string>
+    <string name="onboarding_slide2_desc">Profitez des widgets d\'agenda, du chronomètre Pomodoro, des mémos vocaux et de l\'export PDF professionnel.</string>
+    <string name="action_next">Suivant</string>
+    <string name="action_start">Commencer</string>
 </resources>

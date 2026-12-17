@@ -68,6 +68,7 @@ import com.example.i18n.LocalAppLanguage
 import com.example.i18n.LocalAppStrings
 import com.example.i18n.stringsFor
 import com.example.ui.PendingTaskDraft
+import com.example.ui.OnboardingWalkthroughScreen
 import com.example.ui.TaskManagerScreen
 import com.example.ui.theme.AccentBlue500
 import com.example.ui.theme.AccentCyan500
@@ -105,6 +106,9 @@ class MainActivity : ComponentActivity() {
                         settings = settings,
                         onSelectLanguage = { lang ->
                             scope.launch { prefsRepository.setLanguage(lang) }
+                        },
+                        onCompleteOnboarding = {
+                            scope.launch { prefsRepository.setCompletedOnboarding(true) }
                         }
                     )
                 }
@@ -117,6 +121,7 @@ class MainActivity : ComponentActivity() {
 fun AppContent(
     settings: UserSettings,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onCompleteOnboarding: () -> Unit,
     auth: FirebaseAuth = Firebase.auth
 ) {
     val currentUser by auth.authStateFlow()
@@ -129,6 +134,7 @@ fun AppContent(
 
     val screenStage = when {
         showStartupIntro -> "intro"
+        !settings.hasCompletedOnboarding -> "onboarding"
         !settings.hasChosenLanguage -> "language"
         user != null -> "workspace_${user.uid}"
         isGuestMode -> "guest"
@@ -146,6 +152,11 @@ fun AppContent(
             stage == "intro" -> {
                 StartupLogoWelcomeScreen(
                     onFinished = { showStartupIntro = false }
+                )
+            }
+            stage == "onboarding" -> {
+                OnboardingWalkthroughScreen(
+                    onComplete = onCompleteOnboarding
                 )
             }
             stage == "language" -> {
